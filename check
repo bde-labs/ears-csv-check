@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -u
+cd "$(dirname "$0")" || exit 1
+export PYTHONDONTWRITEBYTECODE=1
+fail=0
+python3 -B -m unittest discover -s tests -t . || fail=1
+expect() {
+  want=$1
+  shift
+  python3 -B -m ears_csv_check "$@" >/dev/null 2>&1
+  code=$?
+  [ "$code" -eq "$want" ] || { echo "expected exit $want for: $*, got $code"; fail=1; }
+}
+expect 0 --layout layout.csv samples/101EARS113026.csv
+expect 1 --layout layout.csv samples/191EARS023026.csv
+expect 1 --layout layout.csv --json samples/101EARS113026.csv samples/191EARS023026.csv
+expect 2 --layout samples/layout-bad.csv samples/101EARS113026.csv
+expect 2 --layout layout.csv samples/missing.csv
+expect 2 --bogus
+expect 2
+if [ $fail -eq 0 ]; then echo "check: ok"; else echo "check: FAILED"; fail=1; fi
+exit $fail
